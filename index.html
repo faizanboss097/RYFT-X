@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROOTVEX — Pro Admin Control Center</title>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #ff5500;
+      --secondary: #ff8c00;
+      --ok: #10b981;
+      --danger: #ef4444;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --neon-glow: rgba(255, 115, 0, 0.28);
+    }
+
+    body.dark-theme {
+      --bg: #040407;
+      --surface: rgba(13, 12, 18, 0.96);
+      --surface-2: rgba(23, 20, 30, 0.94);
+      --text: #f8fafc;
+      --muted: #a1a1aa;
+      --border: rgba(255, 122, 0, 0.26);
+      --primary: #ff6a00;
+      --secondary: #ff9900;
+      --ok: #39ff88;
+      --danger: #ff3b5c;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.72), 0 0 28px rgba(255, 106, 0, 0.16);
+      --neon-glow: rgba(255, 115, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      width: 100%;
+      min-height: 100%;
+      overflow-y: auto;
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow-y: visible;
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: auto;
+      touch-action: pan-y;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .neon-aura-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(255, 106, 0, 0.24), transparent 44%),
+        radial-gradient(circle at 86% 80%, rgba(255, 153, 0, 0.18), transparent 48%),
+        #040407;
+    }
+
+    body.dark-theme .neon-aura-bg {
+      display: block;
+    }
+
+    .neon-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      opacity: 0.36;
+      animation: heavyOrbDrift 9s ease-in-out infinite alternate;
+    }
+
+    .neon-orb.one {
+      width: 280px;
+      height: 280px;
+      top: -60px;
+      left: -60px;
+      background: radial-gradient(circle, #ff6a00, transparent 70%);
+    }
+
+    .neon-orb.two {
+      width: 320px;
+      height: 320px;
+      bottom: -80px;
+      right: -70px;
+      background: radial-gradient(circle, #ff9900, transparent 70%);
+      animation-delay: -3.5s;
+    }
+
+    @keyframes heavyOrbDrift {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.14); }
+    }
+
+    @keyframes pageReveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .login-wrap {
+      position: relative;
+      z-index: 5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      touch-action: pan-y;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: var(--shadow);
+      animation: pageReveal 0.35s ease;
+    }
+
+    .brand-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 17px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 8px 24px var(--neon-glow);
+    }
+
+    .login-card h2 { text-align: center; font-size: 20px; font-weight: 900; letter-spacing: 0.5px; }
+    .login-card p { text-align: center; font-size: 12px; color: var(--muted); margin: 4px 0 18px; }
+
+    .f-group { margin-bottom: 13px; }
+    .f-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .inp {
+      width: 100%;
+      height: 43px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      touch-action: manipulation;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .inp:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.16);
+    }
+
+    textarea.inp { height: 76px; padding: 10px 13px; resize: vertical; }
+
+    .btn-primary, .btn-secondary, .btn-sm, .theme-pill-btn, .cat-btn, .btn-logout, .three-line-btn {
+      touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary:active, .btn-secondary:active, .btn-sm:active, .theme-pill-btn:active, .cat-btn:active, .btn-logout:active, .three-line-btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 45px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px var(--neon-glow);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 28px var(--neon-glow);
+      filter: brightness(1.04);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 41px;
+      margin-top: 8px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 5;
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: clip;
+      touch-action: pan-y;
+    }
+
+    .app-shell.active { display: block; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 62px;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      touch-action: manipulation;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 11px; }
+
+    .three-line-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .three-line-btn span {
+      display: block;
+      width: 18px;
+      height: 2.4px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+
+    .top-title { font-size: 15px; font-weight: 900; letter-spacing: 0.4px; }
+    .top-sub { font-size: 10.5px; color: var(--muted); }
+
+    .theme-pill-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.68);
+      z-index: 45;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+      opacity: 1;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -305px;
+      width: 286px;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1.5px solid var(--primary);
+      box-shadow: 12px 0 40px rgba(0, 0, 0, 0.7), 0 0 26px var(--neon-glow);
+      z-index: 50;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      transition: left 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .side-drawer.open {
+      left: 0;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-brand { display: flex; align-items: center; gap: 10px; }
+    .drawer-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px var(--neon-glow);
+    }
+
+    .cat-nav { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .cat-btn {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #ffffff;
+      box-shadow: 0 6px 20px var(--neon-glow);
+    }
+
+    .drawer-foot { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 10px; }
+    .btn-logout {
+      width: 100%;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 16px 14px 72px;
+      overflow: visible;
+      touch-action: pan-y;
+    }
+
+    .section-view {
+      display: none;
+      width: 100%;
+      touch-action: pan-y;
+    }
+    .section-view.active {
+      display: block;
+      animation: pageReveal 0.26s ease;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 16px; }
+    @media (max-width: 620px) { .stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 19px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-lbl { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 27px; font-weight: 900; margin-top: 4px; }
+    .stat-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 15px;
+      touch-action: pan-y;
+    }
+
+    .panel-card h3 { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+    .panel-card .desc { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+
+    .sub-box-card {
+      background: var(--surface-2);
+      border: 1.2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .sub-box-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .asset-path-note {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .live-status-board {
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-top: 16px;
+    }
+
+    .live-board-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .live-board-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .live-pulse-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 106, 0, 0.16);
+      border: 1px solid var(--primary);
+      color: var(--secondary);
+    }
+
+    .live-status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .live-status-grid { grid-template-columns: 1fr; }
+    }
+
+    .live-pill-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .live-pill-name {
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    @media (max-width: 620px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .color-row { display: flex; align-items: center; gap: 10px; }
+    input[type="color"] { width: 44px; height: 40px; border: none; background: transparent; cursor: pointer; }
+
+    .item-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .item-row.editing {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(255, 106, 0, 0.22);
+    }
+
+    .item-title { font-size: 13.5px; font-weight: 800; }
+    .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+    .badge.ok { background: rgba(16, 185, 129, 0.15); color: var(--ok); }
+    .badge.exp { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .badge.run { background: rgba(255, 122, 0, 0.18); color: var(--secondary); }
+
+    .mini-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-sm {
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sm.detail {
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--ok);
+      font-weight: 800;
+    }
+
+    .btn-sm.edit {
+      border-color: rgba(249, 115, 22, 0.5);
+      color: var(--secondary);
+    }
+
+    .btn-sm.del { border-color: rgba(239, 68, 68, 0.4); color: var(--danger); }
+
+    /* Full-Screen Key Details Modal */
+    .key-detail-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: var(--bg);
+      color: var(--text);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 16px 48px;
+      animation: pageReveal 0.22s ease;
+    }
+
+    .key-detail-modal.active {
+      display: block;
+    }
+
+    .kd-container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .kd-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kd-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .kd-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .kd-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 580px) {
+      .kd-summary-grid { grid-template-columns: 1fr; }
+    }
+
+    .kd-stat {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .kd-device-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kd-dev-name {
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .kd-dev-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 16px;
+      z-index: 99;
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="dark-theme">
+  <div class="neon-aura-bg" aria-hidden="true">
+    <div class="neon-orb one"></div>
+    <div class="neon-orb two"></div>
+  </div>
+
+  <div class="toast" id="toastBox">Saved!</div>
+
+  <div class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <div class="brand-badge">RV</div>
+      <h2>ROOTVEX ADMIN</h2>
+      <p>Sign in with your Firebase Admin account</p>
+
+      <div class="f-group">
+        <label>Admin Email</label>
+        <input type="email" class="inp" id="admEmail" placeholder="admin@riyadpanel.com" />
+      </div>
+      <div class="f-group">
+        <label>Password</label>
+        <input type="password" class="inp" id="admPass" placeholder="••••••••" />
+      </div>
+
+      <button class="btn-primary" onclick="adminLogin()">LOGIN TO DASHBOARD</button>
+    </div>
+  </div>
+
+  <div class="app-shell" id="dashboardShell">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="three-line-btn" onclick="toggleDrawer(true)" aria-label="Menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <div>
+          <div class="top-title" id="headerPanelTitle">ROOTVEX ADMIN</div>
+          <div class="top-sub" id="headerAdminUid">Connected to Firebase RTDB</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="theme-pill-btn" id="themeToggleBtn" onclick="toggleDarkTheme()">☀️ Light Theme</button>
+      </div>
+    </header>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+    <aside class="side-drawer" id="sideDrawer">
+      <div class="drawer-head">
+        <div class="drawer-brand">
+          <div class="drawer-logo">RV</div>
+          <div>
+            <div style="font-size:13.5px; font-weight:900;">CONTROL MENU</div>
+            <div style="font-size:10.5px; color:var(--muted);">Admin Categories</div>
+          </div>
+        </div>
+        <button class="btn-sm" onclick="toggleDrawer(false)">✕</button>
+      </div>
+
+      <nav class="cat-nav">
+        <button class="cat-btn active" id="navOverview" onclick="openCategory('overview')">Overview &amp; Stats</button>
+        <button class="cat-btn" id="navBranding" onclick="openCategory('branding')">App Branding &amp; Theme</button>
+        <button class="cat-btn" id="navVideoAd" onclick="openCategory('videoad')">Video Ad &amp; Second</button>
+        <button class="cat-btn" id="navSubSub" onclick="openCategory('subsubscriber')">Sub Subscriber</button>
+        <button class="cat-btn" id="navLoginSwitches" onclick="openCategory('loginswitches')">Unlimited Login Switches</button>
+        <button class="cat-btn" id="navUpdateMaint" onclick="openCategory('updatemaint')">Update &amp; Maintenance</button>
+        <button class="cat-btn" id="navSwitches" onclick="openCategory('switches')">Add &amp; Edit Switches</button>
+        <button class="cat-btn" id="navKeys" onclick="openCategory('keys')">VIP Keys &amp; Expiry</button>
+        <button class="cat-btn" id="navMessages" onclick="openCategory('messages')">Links, Messages &amp; Guide</button>
+      </nav>
+
+      <div class="drawer-foot">
+        <button class="btn-logout" onclick="adminLogout()">LOGOUT ADMIN</button>
+      </div>
+    </aside>
+
+    <main class="main-container" id="mainScrollArea">
+      <!-- Category: Overview & Stats -->
+      <section class="section-view active" id="secOverview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-lbl">Active Keys</div>
+            <div class="stat-val" style="color:var(--ok);" id="statActiveKeys">0</div>
+            <div class="stat-hint">Valid &amp; running keys</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-lbl">Expired Keys</div>
+            <div class="stat-val" style="color:var(--danger);" id="statExpiredKeys">0</div>
+            <div class="stat-hint">Time ended keys</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-lbl">Total Switches Added</div>
+            <div class="stat-val" style="color:var(--primary);" id="statTotalSwitches">0</div>
+            <div class="stat-hint">Active in Floating Menu</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category: App Branding & Theme -->
+      <section class="section-view" id="secBranding">
+        <div class="panel-card">
+          <h3>App Branding, Logo &amp; Theme Colors</h3>
+          <p class="desc">Configure app title, floating title, logo text/image, and neon accent colors.</p>
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Main App / Login Title</label>
+              <input class="inp" id="cfgAppTitle" placeholder="ROOTVEX VIP PANEL" />
+            </div>
+            <div class="f-group">
+              <label>Floating Menu Title</label>
+              <input class="inp" id="cfgFloatTitle" placeholder="ROOTVEX FLOATING" />
+            </div>
+            <div class="f-group">
+              <label>Logo Short Text (e.g. RV)</label>
+              <input class="inp" id="cfgLogoText" maxlength="4" placeholder="RV" />
+            </div>
+            <div class="f-group">
+              <label>Logo Image URL (Optional)</label>
+              <input class="inp" id="cfgLogoUrl" placeholder="https://.../logo.png" />
+            </div>
+            <div class="f-group">
+              <label>Primary Neon Color</label>
+              <div class="color-row">
+                <input type="color" id="cfgPrimaryColor" value="#ff6a00" />
+                <input class="inp" id="cfgPrimaryHex" value="#ff6a00" oninput="syncColorText('cfgPrimaryColor','cfgPrimaryHex')" />
+              </div>
+            </div>
+            <div class="f-group">
+              <label>Secondary Accent Color</label>
+              <div class="color-row">
+                <input type="color" id="cfgSecondaryColor" value="#ff9900" />
+                <input class="inp" id="cfgSecondaryHex" value="#ff9900" oninput="syncColorText('cfgSecondaryColor','cfgSecondaryHex')" />
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="saveBrandingConfig()">SAVE BRANDING &amp; THEME</button>
+        </div>
+      </section>
+
+      <!-- Category: Video Ad & Second -->
+      <section class="section-view" id="secVideoAd">
+        <div class="panel-card">
+          <h3>Video Ad &amp; Second Controls</h3>
+          <p class="desc">Type and edit Login Asset File Path (<code>file:///android_asset/login.mp4</code>) and Home Asset File Path (<code>file:///android_asset/home.mp4</code>) freely, toggle Enable/Disable, and set Inject Video &amp; Second timers.</p>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title">
+              <span>Login Screen Video Asset</span>
+              <span class="badge run" id="badgeLoginVidState">OFF</span>
+            </div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Login Video Enable / Disable</label>
+                <select class="inp" id="cfgLoginVideoEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Login Asset File Path (Editable)</label>
+                <input type="text" class="inp" id="cfgLoginVideoAsset" value="file:///android_asset/login.mp4" placeholder="file:///android_asset/login.mp4" />
+              </div>
+            </div>
+            <div class="asset-path-note">
+              Tap the path input box to edit the asset filename/path (e.g. <strong>file:///android_asset/login.mp4</strong>). Make sure the matching file exists inside app <strong>assets/</strong>.
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title">
+              <span>Home Screen Video Asset</span>
+              <span class="badge run" id="badgeHomeVidState">OFF</span>
+            </div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Home Video Enable / Disable</label>
+                <select class="inp" id="cfgHomeVideoEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Home Asset File Path (Editable)</label>
+                <input type="text" class="inp" id="cfgHomeVideoAsset" value="file:///android_asset/home.mp4" placeholder="file:///android_asset/home.mp4" />
+              </div>
+            </div>
+            <div class="asset-path-note">
+              Tap the path input box to edit the asset filename/path (e.g. <strong>file:///android_asset/home.mp4</strong>). Make sure the matching file exists inside app <strong>assets/</strong>.
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title">
+              <span>Inject Video &amp; Duration Seconds</span>
+              <span class="badge run" id="badgeInjectVidState">OFF</span>
+            </div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Inject Video Enable / Disable</label>
+                <select class="inp" id="cfgInjectVideoEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Inject Video Direct URL</label>
+                <input type="text" class="inp" id="cfgInjectVideoUrl" placeholder="https://.../inject-ad.mp4" oninput="refreshLiveStatusBoard()" />
+              </div>
+              <div class="f-group">
+                <label>Inject Duration (Seconds — Default 5s)</label>
+                <input type="number" class="inp" id="cfgInjectDurationSec" min="1" max="120" value="5" oninput="refreshLiveStatusBoard()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title">
+              <span>Click Sound &amp; Sound Seconds</span>
+              <span class="badge run" id="badgeSoundSecState">5s ON</span>
+            </div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Inject Sound Enable / Disable</label>
+                <select class="inp" id="cfgInjectSoundEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="true">ENABLED</option>
+                  <option value="false">DISABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Sound Play Duration (Seconds)</label>
+                <input type="number" class="inp" id="cfgSoundDurationSec" min="1" max="120" value="5" oninput="refreshLiveStatusBoard()" />
+              </div>
+              <div class="f-group" style="grid-column: 1 / -1;">
+                <label>Hidden Sound Audio URL (Optional — Default Tune if Empty)</label>
+                <input type="text" class="inp" id="cfgInjectSoundUrl" placeholder="https://.../sound.mp3" />
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="saveVideoAdAndSecondConfig()">SAVE VIDEO AD &amp; SECOND SETTINGS</button>
+        </div>
+      </section>
+
+      <!-- Category: Sub Subscriber -->
+      <section class="section-view" id="secSubSubscriber">
+        <div class="panel-card">
+          <h3>Sub Subscriber Channels</h3>
+          <p class="desc">Enable or disable Telegram, Instagram, YouTube, and TikTok subscriber steps and set each channel URL.</p>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title"><span>Telegram</span></div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Telegram Status</label>
+                <select class="inp" id="subTgEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Telegram Channel URL</label>
+                <input class="inp" id="subTgUrl" placeholder="https://t.me/your_channel" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title"><span>Instagram</span></div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>Instagram Status</label>
+                <select class="inp" id="subIgEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Instagram Profile URL</label>
+                <input class="inp" id="subIgUrl" placeholder="https://instagram.com/your_page" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title"><span>YouTube</span></div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>YouTube Status</label>
+                <select class="inp" id="subYtEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>YouTube Channel URL</label>
+                <input class="inp" id="subYtUrl" placeholder="https://youtube.com/@your_channel" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box-card">
+            <div class="sub-box-title"><span>TikTok</span></div>
+            <div class="grid-2">
+              <div class="f-group">
+                <label>TikTok Status</label>
+                <select class="inp" id="subTtEnabled" onchange="refreshLiveStatusBoard()">
+                  <option value="false">DISABLED</option>
+                  <option value="true">ENABLED</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>TikTok Profile URL</label>
+                <input class="inp" id="subTtUrl" placeholder="https://www.tiktok.com/@your_handle" />
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="saveSubSubscriberConfig()">SAVE SUB SUBSCRIBER CHANNELS</button>
+        </div>
+      </section>
+
+      <!-- Category: Unlimited Login Page Switches -->
+      <section class="section-view" id="secLoginSwitches">
+        <div class="panel-card">
+          <h3 id="loginSwFormHeading">Add / Edit Unlimited Login Page Switch</h3>
+          <p class="desc">Add unlimited custom action buttons/switches (e.g. Get URL, Backup Link, Support) to the Login Page.</p>
+
+          <input type="hidden" id="editLoginSwIndex" value="" />
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Switch / Button Name</label>
+              <input class="inp" id="loginSwName" placeholder="🌐 GET URL / MIRROR" />
+            </div>
+            <div class="f-group">
+              <label>Target URL</label>
+              <input class="inp" id="loginSwUrl" placeholder="https://example.com/link" />
+            </div>
+            <div class="f-group">
+              <label>Switch Status</label>
+              <select class="inp" id="loginSwEnabled">
+                <option value="true">ENABLED</option>
+                <option value="false">DISABLED</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="btnSaveLoginSwitch" onclick="saveLoginSwitchForm()">+ ADD LOGIN PAGE SWITCH</button>
+          <button class="btn-secondary" id="btnCancelLoginSwEdit" style="display:none;" onclick="cancelLoginSwitchEdit()">CANCEL EDIT</button>
+        </div>
+
+        <div class="panel-card">
+          <h3>Added Login Page Switches (<span id="loginSwCountLabel">0</span>)</h3>
+          <div id="loginSwitchesListBox"></div>
+        </div>
+      </section>
+
+      <!-- Category: Update & Maintenance -->
+      <section class="section-view" id="secUpdateMaint">
+        <div class="panel-card">
+          <h3>Update &amp; Maintenance Control</h3>
+          <p class="desc">When enabled, a non-closable update/maintenance popup blocks login and shows reason, update target, theme colors, and update button URL.</p>
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Maintenance / Update Mode</label>
+              <select class="inp" id="cfgMaintEnabled" onchange="refreshLiveStatusBoard()">
+                <option value="false">OFF (NORMAL LOGIN)</option>
+                <option value="true">ON (LOCK WITH POPUP)</option>
+              </select>
+            </div>
+            <div class="f-group">
+              <label>Popup Header Title</label>
+              <input class="inp" id="cfgMaintTitle" placeholder="SYSTEM UPDATE & MAINTENANCE" />
+            </div>
+            <div class="f-group">
+              <label>What Is Updating (Target)</label>
+              <input class="inp" id="cfgMaintTarget" placeholder="VIP Core & Offset Files" />
+            </div>
+            <div class="f-group">
+              <label>Update Button Text</label>
+              <input class="inp" id="cfgUpdateBtnText" placeholder="UPDATE NOW" />
+            </div>
+            <div class="f-group" style="grid-column: 1 / -1;">
+              <label>Update / Download URL (Opens on Button Click)</label>
+              <input class="inp" id="cfgUpdateUrl" placeholder="https://t.me/ROOTVEX_OFFICIAL" />
+            </div>
+          </div>
+
+          <div class="f-group">
+            <label>Maintenance / Update Reason</label>
+            <textarea class="inp" id="cfgMaintReason" placeholder="Server & security modules are currently being upgraded."></textarea>
+          </div>
+
+          <button class="btn-primary" onclick="saveUpdateMaintenanceConfig()">SAVE UPDATE &amp; MAINTENANCE SETTINGS</button>
+        </div>
+      </section>
+
+      <!-- Category: Add & Edit Switches -->
+      <section class="section-view" id="secSwitches">
+        <div class="panel-card">
+          <h3 id="swFormHeading">Add New Floating Switch (su Root Paste)</h3>
+          <p class="desc" id="swFormDesc">Set switch name, source URL or local path, root target path, and permissions.</p>
+
+          <input type="hidden" id="editSwitchId" value="" />
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Switch Name</label>
+              <input class="inp" id="swTitle" placeholder="AIM LOCK CORE" />
+            </div>
+            <div class="f-group">
+              <label>Subtitle / Description</label>
+              <input class="inp" id="swSubtitle" placeholder="Backup • Inject • Restore" />
+            </div>
+            <div class="f-group">
+              <label>GitHub / Direct File URL</label>
+              <input class="inp" id="swSourceUrl" placeholder="https://raw.githubusercontent.com/..." />
+            </div>
+            <div class="f-group">
+              <label>Or Local File Path (Optional)</label>
+              <input class="inp" id="swLocalPath" placeholder="/sdcard/Download/mod.bin" />
+            </div>
+            <div class="f-group">
+              <label>Root Directory Target Path</label>
+              <input class="inp" id="swTargetPath" placeholder="/data/local/tmp/aim.bin" />
+            </div>
+            <div class="f-group">
+              <label>Delete Files on OFF (Optional, Comma Separated)</label>
+              <input class="inp" id="swDeleteFiles" placeholder="file1.bin, file2.so" />
+            </div>
+            <div class="f-group">
+              <label>Backup Path &amp; Chmod</label>
+              <div class="grid-2">
+                <input class="inp" id="swBackupPath" value="/sdcard/ZeroxBackup/mod.bak" />
+                <input class="inp" id="swChmod" value="0755" />
+              </div>
+            </div>
+            <div class="f-group">
+              <label>Switch Status</label>
+              <select class="inp" id="swEnabled">
+                <option value="true">ENABLED</option>
+                <option value="false">DISABLED</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="btnSaveSwitch" onclick="saveSwitchForm()">+ ADD SWITCH TO FLOATING MENU</button>
+          <button class="btn-secondary" id="btnCancelSwitchEdit" style="display:none;" onclick="cancelSwitchEdit()">CANCEL EDIT</button>
+        </div>
+
+        <div class="panel-card">
+          <h3>Added Switches List (<span id="swCountLabel">0</span>)</h3>
+          <div id="switchesListBox"></div>
+        </div>
+      </section>
+
+      <!-- Category: VIP Keys & Expiry -->
+      <section class="section-view" id="secKeys">
+        <div class="panel-card">
+          <h3 id="keyFormHeading">Create / Add VIP Access Key</h3>
+          <p class="desc" id="keyFormDesc">Create or edit VIP access keys with custom duration and Max Devices limit.</p>
+
+          <input type="hidden" id="editKeyOriginalId" value="" />
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Access Key</label>
+              <div style="display:flex; gap:6px;">
+                <input class="inp" id="keyCodeInput" placeholder="ROOTVEX-VIP-2026" />
+                <button class="btn-sm" style="height:43px;" id="btnRandomKey" onclick="generateRandomKey()">Random</button>
+              </div>
+            </div>
+            <div class="f-group">
+              <label>Customer / User Name</label>
+              <input class="inp" id="keyUserName" placeholder="VIP_PLAYER" />
+            </div>
+            <div class="f-group">
+              <label>Duration Value</label>
+              <input type="number" class="inp" id="keyDurationVal" value="30" min="1" />
+            </div>
+            <div class="f-group">
+              <label>Duration Unit</label>
+              <select class="inp" id="keyDurationUnit">
+                <option value="days">Days</option>
+                <option value="hours">Hours</option>
+              </select>
+            </div>
+            <div class="f-group" style="grid-column: 1 / -1;">
+              <label>Max Devices Allowed (How many devices can use this key)</label>
+              <input type="number" class="inp" id="keyMaxDevices" value="1" min="1" max="500" />
+            </div>
+          </div>
+
+          <button class="btn-primary" id="btnSaveKey" onclick="saveVipKeyForm()">+ CREATE VIP KEY</button>
+          <button class="btn-secondary" id="btnCancelKeyEdit" style="display:none;" onclick="cancelKeyEdit()">CANCEL KEY EDIT</button>
+        </div>
+
+        <div class="panel-card">
+          <h3>All VIP Keys (Active &amp; Expired)</h3>
+          <div id="keysListBox"></div>
+        </div>
+      </section>
+
+      <!-- Category: Links, Messages & Guide -->
+      <section class="section-view" id="secMessages">
+        <div class="panel-card">
+          <h3>Links, Status Messages &amp; Streamer Guide</h3>
+          <p class="desc">Configure Purchase Key URL, Get Key URL, Telegram link, button visibility, and runtime messages.</p>
+
+          <div class="grid-2">
+            <div class="f-group">
+              <label>Purchase Key URL</label>
+              <input class="inp" id="cfgPurchaseKeyUrl" placeholder="https://t.me/ROOTVEX_PURCHASE" />
+            </div>
+            <div class="f-group">
+              <label>Get Key URL</label>
+              <input class="inp" id="cfgGetKeyUrl" placeholder="https://t.me/ROOTVEX_FREE_KEY" />
+            </div>
+            <div class="f-group">
+              <label>Show Purchase Key Button?</label>
+              <select class="inp" id="cfgShowBuy">
+                <option value="true">SHOW</option>
+                <option value="false">HIDE</option>
+              </select>
+            </div>
+            <div class="f-group">
+              <label>Show Get Key Button?</label>
+              <select class="inp" id="cfgShowGet">
+                <option value="true">SHOW</option>
+                <option value="false">HIDE</option>
+              </select>
+            </div>
+            <div class="f-group">
+              <label>Telegram Handle (@username)</label>
+              <input class="inp" id="cfgTgHandle" placeholder="@ROOTVEX_OFFICIAL" />
+            </div>
+            <div class="f-group">
+              <label>Telegram Full URL</label>
+              <input class="inp" id="cfgTgUrl" placeholder="https://t.me/ROOTVEX_OFFICIAL" />
+            </div>
+            <div class="f-group">
+              <label>Login Button Text</label>
+              <input class="inp" id="cfgLoginBtn" placeholder="LOGIN" />
+            </div>
+            <div class="f-group">
+              <label>Login Success Toast</label>
+              <input class="inp" id="cfgMsgLoginOk" value="Login Successful!" />
+            </div>
+            <div class="f-group">
+              <label>Backup Status Message</label>
+              <input class="inp" id="cfgMsgBackup" placeholder="Backing up..." />
+            </div>
+            <div class="f-group">
+              <label>Applying Status Message</label>
+              <input class="inp" id="cfgMsgApply" placeholder="Applying..." />
+            </div>
+            <div class="f-group">
+              <label>Removing Status Message</label>
+              <input class="inp" id="cfgMsgRemove" placeholder="Removing..." />
+            </div>
+            <div class="f-group">
+              <label>Restoring Status Message</label>
+              <input class="inp" id="cfgMsgRestore" placeholder="Restoring..." />
+            </div>
+            <div class="f-group">
+              <label>Root Fail Popup Text</label>
+              <input class="inp" id="cfgMsgFail" value="No granted root" />
+            </div>
+          </div>
+
+          <div class="f-group">
+            <label>Streamer Mode How-To Guide Text</label>
+            <textarea class="inp" id="cfgStreamerGuide" placeholder="How to use Streamer Mode..."></textarea>
+          </div>
+
+          <button class="btn-primary" onclick="saveMessagesConfig()">SAVE LINKS, MESSAGES &amp; GUIDE</button>
+        </div>
+      </section>
+
+      <!-- Bottom Live Active & Running Status Board -->
+      <div class="live-status-board" id="liveStatusBoard">
+        <div class="live-board-head">
+          <div class="live-board-title">LIVE ACTIVE &amp; RUNNING MONITOR</div>
+          <span class="live-pulse-tag" id="liveSectionIndicator">SECTION: OVERVIEW</span>
+        </div>
+        <div class="live-status-grid">
+          <div class="live-pill-item">
+            <span class="live-pill-name">Login / Home Asset Video</span>
+            <span class="badge exp" id="monLoginHomeVid">L:OFF / H:OFF</span>
+          </div>
+          <div class="live-pill-item">
+            <span class="live-pill-name">Inject Video</span>
+            <span class="badge exp" id="monInjectVid">OFF</span>
+          </div>
+          <div class="live-pill-item">
+            <span class="live-pill-name">Inject &amp; Sound Timer</span>
+            <span class="badge run" id="monTimers">5s / 5s</span>
+          </div>
+          <div class="live-pill-item">
+            <span class="live-pill-name">Maintenance / Login Switches</span>
+            <span class="badge ok" id="monSubCount">OFF / 0</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Full-Screen Key Details & Logged-In Devices Modal -->
+  <div class="key-detail-modal" id="keyDetailModal">
+    <div class="kd-container">
+      <div class="kd-topbar">
+        <div>
+          <div class="kd-title" id="kdKeyTitle">KEY DETAILS</div>
+          <div class="kd-sub" id="kdKeySubtitle">Logged-in devices &amp; limit status</div>
+        </div>
+        <button class="btn-sm" onclick="closeKeyDetailsModal()">✕ CLOSE</button>
+      </div>
+
+      <div class="kd-summary-grid">
+        <div class="kd-stat">
+          <div class="stat-lbl">Logged In Devices</div>
+          <div class="stat-val" style="color:var(--ok); font-size:22px;" id="kdLoggedCount">0</div>
+          <div class="stat-hint">Active device slots used</div>
+        </div>
+        <div class="kd-stat">
+          <div class="stat-lbl">Max Devices Limit</div>
+          <div class="stat-val" style="color:var(--primary); font-size:22px;" id="kdMaxLimit">1</div>
+          <div class="stat-hint">Allowed devices for this key</div>
+        </div>
+        <div class="kd-stat">
+          <div class="stat-lbl">Remaining Slots</div>
+          <div class="stat-val" style="color:var(--secondary); font-size:22px;" id="kdRemainingSlots">1</div>
+          <div class="stat-hint" id="kdCustomerName">Customer: -</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <div>
+            <h3>Logged-In Device List</h3>
+            <p class="desc" style="margin-bottom:0;">All devices that logged in with this VIP key.</p>
+          </div>
+          <button class="btn-sm del" id="kdResetAllBtn">Reset All Devices</button>
+        </div>
+        <div id="kdDeviceListBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+    apiKey: "AIzaSyBJNzIZjvT9IIxRSm4Dxu5Nc4CJHc-8Ijo",
+    authDomain: "ryft-noir.firebaseapp.com",
+    databaseURL: "https://ryft-noir-default-rtdb.firebaseio.com",
+    projectId: "ryft-noir",
+    storageBucket: "ryft-noir.firebasestorage.app",
+    messagingSenderId: "238466433027",
+    appId: "1:238466433027:web:6592d148f24e4098504e36",
+    measurementId: "G-CBDM2W1JEB"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    const switchesCache = {};
+    const keysCache = {};
+    let loginSwitchesCache = [];
+    let configInitialized = false;
+    let activeDetailKeyId = "";
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.innerText = msg;
+      box.classList.add("show");
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => box.classList.remove("show"), 2200);
+    }
+
+    document.getElementById("cfgPrimaryColor").addEventListener("input", e => {
+      document.getElementById("cfgPrimaryHex").value = e.target.value;
+    });
+    document.getElementById("cfgSecondaryColor").addEventListener("input", e => {
+      document.getElementById("cfgSecondaryHex").value = e.target.value;
+    });
+    function syncColorText(pickerId, textId) {
+      const val = document.getElementById(textId).value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.getElementById(pickerId).value = val;
+      }
+    }
+
+    function toggleDarkTheme() {
+      const isDark = document.body.classList.toggle("dark-theme");
+      document.getElementById("themeToggleBtn").innerText = isDark ? "☀️ Light Theme" : "🌙 Black Theme";
+      localStorage.setItem("rv_admin_dark", isDark ? "1" : "0");
+    }
+    if (localStorage.getItem("rv_admin_dark") === "0") {
+      document.body.classList.remove("dark-theme");
+      document.getElementById("themeToggleBtn").innerText = "🌙 Black Theme";
+    } else {
+      document.body.classList.add("dark-theme");
+      document.getElementById("themeToggleBtn").innerText = "☀️ Light Theme";
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("sideDrawer").classList.toggle("open", open);
+      document.getElementById("drawerBackdrop").classList.toggle("open", open);
+    }
+
+    function openCategory(cat) {
+      const map = {
+        overview: ["secOverview", "navOverview", "OVERVIEW"],
+        branding: ["secBranding", "navBranding", "BRANDING & THEME"],
+        videoad: ["secVideoAd", "navVideoAd", "VIDEO AD & SECOND"],
+        subsubscriber: ["secSubSubscriber", "navSubSub", "SUB SUBSCRIBER"],
+        loginswitches: ["secLoginSwitches", "navLoginSwitches", "LOGIN SWITCHES"],
+        updatemaint: ["secUpdateMaint", "navUpdateMaint", "UPDATE & MAINT"],
+        switches: ["secSwitches", "navSwitches", "SWITCHES"],
+        keys: ["secKeys", "navKeys", "VIP KEYS"],
+        messages: ["secMessages", "navMessages", "LINKS & GUIDE"]
+      };
+      Object.values(map).forEach(([secId, navId]) => {
+        document.getElementById(secId).classList.remove("active");
+        document.getElementById(navId).classList.remove("active");
+      });
+      const target = map[cat] || map.overview;
+      document.getElementById(target[0]).classList.add("active");
+      document.getElementById(target[1]).classList.add("active");
+      document.getElementById("liveSectionIndicator").innerText = "SECTION: " + target[2];
+      toggleDrawer(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function refreshLiveStatusBoard() {
+      const loginOn = document.getElementById("cfgLoginVideoEnabled").value === "true";
+      const homeOn = document.getElementById("cfgHomeVideoEnabled").value === "true";
+      const injOn = document.getElementById("cfgInjectVideoEnabled").value === "true";
+      const injSec = Math.max(1, parseInt(document.getElementById("cfgInjectDurationSec").value, 10) || 5);
+      const sndOn = document.getElementById("cfgInjectSoundEnabled").value === "true";
+      const sndSec = Math.max(1, parseInt(document.getElementById("cfgSoundDurationSec").value, 10) || 5);
+      const maintOn = document.getElementById("cfgMaintEnabled").value === "true";
+
+      const monLH = document.getElementById("monLoginHomeVid");
+      monLH.innerText = "L:" + (loginOn ? "ON" : "OFF") + " / H:" + (homeOn ? "ON" : "OFF");
+      monLH.className = "badge " + ((loginOn || homeOn) ? "ok" : "exp");
+
+      const monInj = document.getElementById("monInjectVid");
+      monInj.innerText = injOn ? "ACTIVE" : "OFF";
+      monInj.className = "badge " + (injOn ? "ok" : "exp");
+
+      document.getElementById("monTimers").innerText = injSec + "s / " + (sndOn ? (sndSec + "s") : "MUTE");
+      document.getElementById("monSubCount").innerText = (maintOn ? "MAINT ON" : "MAINT OFF") + " / " + loginSwitchesCache.length;
+
+      document.getElementById("badgeLoginVidState").innerText = loginOn ? "ON" : "OFF";
+      document.getElementById("badgeHomeVidState").innerText = homeOn ? "ON" : "OFF";
+      document.getElementById("badgeInjectVidState").innerText = injOn ? "ON" : "OFF";
+      document.getElementById("badgeSoundSecState").innerText = sndOn ? (sndSec + "s ON") : "OFF";
+    }
+
+    function renderLoginSwitchesList() {
+      const box = document.getElementById("loginSwitchesListBox");
+      box.innerHTML = "";
+      document.getElementById("loginSwCountLabel").innerText = loginSwitchesCache.length;
+
+      loginSwitchesCache.forEach((item, idx) => {
+        const enabled = item.enabled !== false && item.enabled !== "false";
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <div>
+            <div class="item-title">${item.name || item.label || ("Switch #" + (idx + 1))} <span class="badge ${enabled ? 'ok' : 'exp'}">${enabled ? 'ENABLED' : 'DISABLED'}</span></div>
+            <div class="item-sub">URL: ${item.url || '-'}</div>
+          </div>
+          <div class="mini-btns">
+            <button class="btn-sm edit" onclick="startEditLoginSwitch(${idx})">Edit</button>
+            <button class="btn-sm" onclick="toggleLoginSwitch(${idx}, ${!enabled})">${enabled ? 'Disable' : 'Enable'}</button>
+            <button class="btn-sm del" onclick="deleteLoginSwitch(${idx})">Delete</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+      refreshLiveStatusBoard();
+    }
+
+    function startEditLoginSwitch(idx) {
+      const item = loginSwitchesCache[idx];
+      if (!item) return;
+      document.getElementById("editLoginSwIndex").value = String(idx);
+      document.getElementById("loginSwName").value = item.name || item.label || "";
+      document.getElementById("loginSwUrl").value = item.url || "";
+      document.getElementById("loginSwEnabled").value = (item.enabled === false || item.enabled === "false") ? "false" : "true";
+      document.getElementById("loginSwFormHeading").innerText = "Edit Login Page Switch #" + (idx + 1);
+      document.getElementById("btnSaveLoginSwitch").innerText = "UPDATE LOGIN SWITCH";
+      document.getElementById("btnCancelLoginSwEdit").style.display = "block";
+    }
+
+    function cancelLoginSwitchEdit() {
+      document.getElementById("editLoginSwIndex").value = "";
+      document.getElementById("loginSwName").value = "";
+      document.getElementById("loginSwUrl").value = "";
+      document.getElementById("loginSwEnabled").value = "true";
+      document.getElementById("loginSwFormHeading").innerText = "Add / Edit Unlimited Login Page Switch";
+      document.getElementById("btnSaveLoginSwitch").innerText = "+ ADD LOGIN PAGE SWITCH";
+      document.getElementById("btnCancelLoginSwEdit").style.display = "none";
+    }
+
+    function saveLoginSwitchForm() {
+      const name = document.getElementById("loginSwName").value.trim();
+      const url = document.getElementById("loginSwUrl").value.trim();
+      const enabled = document.getElementById("loginSwEnabled").value === "true";
+      if (!name || !url) {
+        showToast("Switch name & URL required!");
+        return;
+      }
+
+      const nextList = loginSwitchesCache.slice();
+      const editIdxRaw = document.getElementById("editLoginSwIndex").value;
+      const entry = { name, url, enabled };
+
+      if (editIdxRaw !== "" && nextList[Number(editIdxRaw)]) {
+        nextList[Number(editIdxRaw)] = entry;
+      } else {
+        nextList.push(entry);
+      }
+
+      db.ref("Zerox_config/custom_buttons").set(nextList).then(() => {
+        showToast("Login Switches Saved!");
+        cancelLoginSwitchEdit();
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function toggleLoginSwitch(idx, nextState) {
+      if (!loginSwitchesCache[idx]) return;
+      const nextList = loginSwitchesCache.slice();
+      nextList[idx] = Object.assign({}, nextList[idx], { enabled: nextState });
+      db.ref("Zerox_config/custom_buttons").set(nextList)
+        .then(() => showToast(nextState ? "Switch Enabled" : "Switch Disabled"));
+    }
+
+    function deleteLoginSwitch(idx) {
+      const nextList = loginSwitchesCache.filter((_, i) => i !== idx);
+      db.ref("Zerox_config/custom_buttons").set(nextList).then(() => {
+        cancelLoginSwitchEdit();
+        showToast("Login Switch Deleted");
+      });
+    }
+
+    function saveUpdateMaintenanceConfig() {
+      const maintEnabled = document.getElementById("cfgMaintEnabled").value === "true";
+      db.ref("Zerox_config").update({
+        maintenance_enabled: maintEnabled,
+        update_lock: maintEnabled,
+        maintenance_title: document.getElementById("cfgMaintTitle").value.trim() || "SYSTEM UPDATE & MAINTENANCE",
+        maintenance_target: document.getElementById("cfgMaintTarget").value.trim() || "VIP Core & Offset Files",
+        maintenance_reason: document.getElementById("cfgMaintReason").value.trim() || "Server & security modules are currently being upgraded.",
+        update_btn_text: document.getElementById("cfgUpdateBtnText").value.trim() || "UPDATE NOW",
+        update_url: document.getElementById("cfgUpdateUrl").value.trim() || "https://t.me/ROOTVEX_OFFICIAL"
+      }).then(() => {
+        refreshLiveStatusBoard();
+        showToast("Update & Maintenance Saved!");
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function adminLogin() {
+      const email = document.getElementById("admEmail").value.trim();
+      const pass = document.getElementById("admPass").value.trim();
+      if (!email || !pass) {
+        showToast("Enter admin email & password!");
+        return;
+      }
+      auth.signInWithEmailAndPassword(email, pass)
+        .then(() => showToast("Login Successful!"))
+        .catch(err => showToast("Login Failed: " + err.message));
+    }
+
+    function adminLogout() {
+      auth.signOut().then(() => {
+        toggleDrawer(false);
+        showToast("Logged out!");
+      });
+    }
+
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("dashboardShell").classList.add("active");
+        document.getElementById("headerAdminUid").innerText = "UID: " + user.uid;
+        startRealtimeAdminSync();
+      } else {
+        document.getElementById("dashboardShell").classList.remove("active");
+        document.getElementById("loginScreen").style.display = "flex";
+      }
+    });
+
+    function extractDevicesFromKey(k) {
+      const list = [];
+      if (!k || typeof k !== "object") return list;
+
+      if (k.devices && typeof k.devices === "object") {
+        Object.keys(k.devices).forEach(devKey => {
+          const val = k.devices[devKey];
+          if (val && typeof val === "object") {
+            list.push({
+              slotKey: devKey,
+              device_name: val.device_name || val.name || val.model || devKey,
+              model: val.model || "",
+              android_version: val.android_version || val.os || "",
+              device_id: val.device_id || devKey,
+              login_at: val.login_at || val.last_seen || 0
+            });
+          } else if (typeof val === "string" && val.trim()) {
+            list.push({
+              slotKey: devKey,
+              device_name: val.trim(),
+              model: "",
+              android_version: "",
+              device_id: devKey,
+              login_at: 0
+            });
+          }
+        });
+      }
+
+      if (list.length === 0 && k.device_id && String(k.device_id).trim()) {
+        list.push({
+          slotKey: "primary",
+          device_name: k.device_name || String(k.device_id).trim(),
+          model: k.model || "",
+          android_version: k.android_version || "",
+          device_id: String(k.device_id).trim(),
+          login_at: k.last_login_at || k.created_at || 0
+        });
+      }
+      return list;
+    }
+
+    function renderKeysList() {
+      const box = document.getElementById("keysListBox");
+      box.innerHTML = "";
+      let activeCount = 0;
+      let expiredCount = 0;
+      const now = Date.now();
+
+      Object.keys(keysCache).forEach(keyId => {
+        const k = keysCache[keyId] || {};
+        let expMs = Number(k.expire_at || 0);
+        if (expMs > 0 && expMs < 10000000000) expMs *= 1000;
+        const isExpired = expMs > 0 && now > expMs;
+
+        if (isExpired) expiredCount++;
+        else activeCount++;
+
+        const maxDev = Math.max(1, parseInt(k.max_devices, 10) || 1);
+        const loggedDevices = extractDevicesFromKey(k);
+        const loggedCount = loggedDevices.length;
+        const expDateStr = expMs > 0 ? new Date(expMs).toLocaleString() : "Unlimited";
+
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <div>
+            <div class="item-title">${keyId} <span class="badge ${isExpired ? 'exp' : 'ok'}">${isExpired ? 'EXPIRED' : 'ACTIVE'}</span> <span class="badge run">DEVICES: ${loggedCount}/${maxDev}</span></div>
+            <div class="item-sub">User: ${k.user_name || 'VIP'} • Max Devices: ${maxDev} • Logged In: ${loggedCount}</div>
+            <div class="item-sub">Expiry: ${expDateStr}</div>
+          </div>
+          <div class="mini-btns">
+            <button class="btn-sm detail" onclick="openKeyDetailsModal('${encodeURIComponent(keyId)}')">Key Details</button>
+            <button class="btn-sm edit" onclick="startEditKey('${encodeURIComponent(keyId)}')">Edit</button>
+            <button class="btn-sm" onclick="resetKeyDevice('${encodeURIComponent(keyId)}')">Reset Device</button>
+            <button class="btn-sm del" onclick="deleteVipKey('${encodeURIComponent(keyId)}')">Delete</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+
+      document.getElementById("statActiveKeys").innerText = activeCount;
+      document.getElementById("statExpiredKeys").innerText = expiredCount;
+
+      if (activeDetailKeyId && document.getElementById("keyDetailModal").classList.contains("active")) {
+        renderKeyDetailsContent(activeDetailKeyId);
+      }
+    }
+
+    function openKeyDetailsModal(encodedKeyId) {
+      const keyId = decodeURIComponent(encodedKeyId);
+      activeDetailKeyId = keyId;
+      document.getElementById("keyDetailModal").classList.add("active");
+      document.body.style.overflow = "hidden";
+      renderKeyDetailsContent(keyId);
+    }
+
+    function closeKeyDetailsModal() {
+      activeDetailKeyId = "";
+      document.getElementById("keyDetailModal").classList.remove("active");
+      document.body.style.overflow = "";
+    }
+
+    function renderKeyDetailsContent(keyId) {
+      const k = keysCache[keyId] || {};
+      const maxDev = Math.max(1, parseInt(k.max_devices, 10) || 1);
+      const devices = extractDevicesFromKey(k);
+      const loggedCount = devices.length;
+      const remaining = Math.max(0, maxDev - loggedCount);
+
+      document.getElementById("kdKeyTitle").innerText = "KEY: " + keyId;
+      document.getElementById("kdKeySubtitle").innerText = "Customer: " + (k.user_name || "VIP_USER") + " • Max Device Limit: " + maxDev;
+      document.getElementById("kdLoggedCount").innerText = String(loggedCount);
+      document.getElementById("kdMaxLimit").innerText = String(maxDev);
+      document.getElementById("kdRemainingSlots").innerText = String(remaining);
+      document.getElementById("kdCustomerName").innerText = "Customer: " + (k.user_name || "VIP_USER");
+
+      document.getElementById("kdResetAllBtn").onclick = function() {
+        resetKeyDevice(encodeURIComponent(keyId));
+      };
+
+      const listBox = document.getElementById("kdDeviceListBox");
+      listBox.innerHTML = "";
+
+      if (devices.length === 0) {
+        listBox.innerHTML = `<div class="item-sub" style="padding:10px 2px;">No devices have logged in with this key yet.</div>`;
+        return;
+      }
+
+      devices.forEach((dev, idx) => {
+        const timeStr = dev.login_at ? new Date(Number(dev.login_at)).toLocaleString() : "Recorded";
+        const card = document.createElement("div");
+        card.className = "kd-device-card";
+        card.innerHTML = `
+          <div>
+            <div class="kd-dev-name">#${idx + 1} • 📱 ${dev.device_name || "Android Device"}</div>
+            <div class="kd-dev-meta">
+              ${dev.model ? "Model: <strong>" + dev.model + "</strong> • " : ""}
+              ${dev.android_version ? "OS: <strong>" + dev.android_version + "</strong> • " : ""}
+              Device ID: <code>${dev.device_id}</code><br/>
+              Login Time: ${timeStr}
+            </div>
+          </div>
+          <button class="btn-sm del" onclick="removeSingleDeviceFromKey('${encodeURIComponent(keyId)}', '${encodeURIComponent(dev.slotKey)}')">Remove Device</button>
+        `;
+        listBox.appendChild(card);
+      });
+    }
+
+    function removeSingleDeviceFromKey(encodedKeyId, encodedSlotKey) {
+      const keyId = decodeURIComponent(encodedKeyId);
+      const slotKey = decodeURIComponent(encodedSlotKey);
+      const k = keysCache[keyId] || {};
+
+      if (slotKey === "primary") {
+        db.ref("Zerox_keys/" + keyId).update({ device_id: "", device_name: "" })
+          .then(() => showToast("Device Removed!"));
+        return;
+      }
+
+      db.ref("Zerox_keys/" + keyId + "/devices/" + slotKey).remove().then(() => {
+        const remainingMap = Object.assign({}, k.devices || {});
+        delete remainingMap[slotKey];
+        const firstRemainingKey = Object.keys(remainingMap)[0];
+        const nextDevId = firstRemainingKey ? (remainingMap[firstRemainingKey].device_id || firstRemainingKey) : "";
+        return db.ref("Zerox_keys/" + keyId + "/device_id").set(nextDevId);
+      }).then(() => {
+        showToast("Device Removed!");
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function startRealtimeAdminSync() {
+      if (configInitialized) return;
+      configInitialized = true;
+
+      db.ref("Zerox_config").on("value", snap => {
+        const c = snap.val() || {};
+        document.getElementById("cfgAppTitle").value = c.app_title || "ROOTVEX VIP PANEL";
+        document.getElementById("cfgFloatTitle").value = c.float_title || "ROOTVEX FLOATING";
+        document.getElementById("cfgLogoText").value = c.logo_text || "RV";
+        document.getElementById("cfgLogoUrl").value = c.logo_url || "";
+        document.getElementById("cfgPrimaryColor").value = c.primary_color || "#ff6a00";
+        document.getElementById("cfgPrimaryHex").value = c.primary_color || "#ff6a00";
+        document.getElementById("cfgSecondaryColor").value = c.secondary_color || "#ff9900";
+        document.getElementById("cfgSecondaryHex").value = c.secondary_color || "#ff9900";
+
+        const loginVidEn = c.login_video_enabled !== undefined ? c.login_video_enabled : c.video_enabled;
+        const homeVidEn = c.home_video_enabled;
+        document.getElementById("cfgLoginVideoEnabled").value = (loginVidEn === true || loginVidEn === "true") ? "true" : "false";
+        document.getElementById("cfgHomeVideoEnabled").value = (homeVidEn === true || homeVidEn === "true") ? "true" : "false";
+
+        document.getElementById("cfgLoginVideoAsset").value = c.login_video_asset || "file:///android_asset/login.mp4";
+        document.getElementById("cfgHomeVideoAsset").value = c.home_video_asset || "file:///android_asset/home.mp4";
+
+        document.getElementById("cfgInjectVideoEnabled").value = (c.inject_video_enabled === true || c.inject_video_enabled === "true") ? "true" : "false";
+        document.getElementById("cfgInjectVideoUrl").value = c.inject_video_url || "";
+        document.getElementById("cfgInjectDurationSec").value = c.inject_duration_sec || 5;
+
+        document.getElementById("cfgInjectSoundEnabled").value = (c.inject_sound_enabled === false || c.inject_sound_enabled === "false") ? "false" : "true";
+        document.getElementById("cfgSoundDurationSec").value = c.sound_duration_sec || c.inject_duration_sec || 5;
+        document.getElementById("cfgInjectSoundUrl").value = c.inject_sound_url || "";
+
+        const fs = c.force_subscribe || {};
+        document.getElementById("subTgEnabled").value = (fs.telegram && fs.telegram.enabled) ? "true" : "false";
+        document.getElementById("subTgUrl").value = (fs.telegram && fs.telegram.url) || c.telegram_url || "";
+
+        document.getElementById("subIgEnabled").value = (fs.instagram && fs.instagram.enabled) ? "true" : "false";
+        document.getElementById("subIgUrl").value = (fs.instagram && fs.instagram.url) || "";
+
+        document.getElementById("subYtEnabled").value = (fs.youtube && fs.youtube.enabled) ? "true" : "false";
+        document.getElementById("subYtUrl").value = (fs.youtube && fs.youtube.url) || "";
+
+        document.getElementById("subTtEnabled").value = (fs.tiktok && fs.tiktok.enabled) ? "true" : "false";
+        document.getElementById("subTtUrl").value = (fs.tiktok && fs.tiktok.url) || "";
+
+        const maintOn = c.maintenance_enabled === true || c.maintenance_enabled === "true" || c.update_lock === true || c.update_lock === "true";
+        document.getElementById("cfgMaintEnabled").value = maintOn ? "true" : "false";
+        document.getElementById("cfgMaintTitle").value = c.maintenance_title || "SYSTEM UPDATE & MAINTENANCE";
+        document.getElementById("cfgMaintTarget").value = c.maintenance_target || "VIP Core & Offset Files";
+        document.getElementById("cfgMaintReason").value = c.maintenance_reason || "Server & security modules are currently being upgraded.";
+        document.getElementById("cfgUpdateBtnText").value = c.update_btn_text || "UPDATE NOW";
+        document.getElementById("cfgUpdateUrl").value = c.update_url || c.telegram_url || "https://t.me/ROOTVEX_OFFICIAL";
+
+        if (Array.isArray(c.custom_buttons)) {
+          loginSwitchesCache = c.custom_buttons.filter(Boolean);
+        } else if (c.custom_buttons && typeof c.custom_buttons === "object") {
+          loginSwitchesCache = Object.values(c.custom_buttons).filter(Boolean);
+        } else {
+          loginSwitchesCache = [];
+        }
+        renderLoginSwitchesList();
+
+        document.getElementById("cfgPurchaseKeyUrl").value = c.purchase_key_url || "https://t.me/ROOTVEX_PURCHASE";
+        document.getElementById("cfgGetKeyUrl").value = c.get_key_url || "https://t.me/ROOTVEX_FREE_KEY";
+
+        document.getElementById("cfgShowBuy").value = c.show_buy_button === false ? "false" : "true";
+        document.getElementById("cfgShowGet").value = c.show_get_key_button === false ? "false" : "true";
+
+        document.getElementById("cfgTgHandle").value = c.telegram_handle || "@ROOTVEX_OFFICIAL";
+        document.getElementById("cfgTgUrl").value = c.telegram_url || "https://t.me/ROOTVEX_OFFICIAL";
+        document.getElementById("cfgLoginBtn").value = c.login_btn_text || "LOGIN";
+        document.getElementById("cfgMsgBackup").value = c.msg_backup || "Backing up...";
+        document.getElementById("cfgMsgApply").value = c.msg_apply || "Applying...";
+        document.getElementById("cfgMsgRemove").value = c.msg_remove || "Removing...";
+        document.getElementById("cfgMsgRestore").value = c.msg_restore || "Restoring...";
+        document.getElementById("cfgMsgFail").value = c.msg_fail || "No granted root";
+        document.getElementById("cfgMsgLoginOk").value = c.msg_login_ok || "Login Successful!";
+        document.getElementById("cfgStreamerGuide").value = c.streamer_guide || "Streamer Mode: Turn ON to dock menu cleanly to the corner during video or screen recording.";
+
+        document.getElementById("headerPanelTitle").innerText = c.app_title || "ROOTVEX ADMIN";
+        refreshLiveStatusBoard();
+      });
+
+      db.ref("Zerox_mods").on("value", snap => {
+        const box = document.getElementById("switchesListBox");
+        box.innerHTML = "";
+        Object.keys(switchesCache).forEach(k => delete switchesCache[k]);
+        let total = 0;
+        const activeEditId = document.getElementById("editSwitchId").value;
+
+        snap.forEach(child => {
+          total++;
+          const id = child.key;
+          const m = child.val() || {};
+          switchesCache[id] = m;
+          const enabled = m.enabled !== false;
+          const isEditing = activeEditId === id;
+
+          const row = document.createElement("div");
+          row.className = "item-row" + (isEditing ? " editing" : "");
+          row.innerHTML = `
+            <div>
+              <div class="item-title">${m.title || id} <span class="badge ${enabled ? 'ok' : 'exp'}">${enabled ? 'ENABLED' : 'DISABLED'}</span></div>
+              <div class="item-sub">Target: ${m.target_path || 'N/A'} • Chmod: ${m.chmod || '0755'}</div>
+              <div class="item-sub">GitHub / URL: ${m.source_url || 'N/A'}</div>
+              <div class="item-sub">Local / Backup: ${m.local_path || '-'} | ${m.backup_path || '-'}</div>
+            </div>
+            <div class="mini-btns">
+              <button class="btn-sm edit" onclick="startEditSwitch('${id}')">Edit</button>
+              <button class="btn-sm" onclick="toggleSwitchEnable('${id}', ${!enabled})">${enabled ? 'Disable' : 'Enable'}</button>
+              <button class="btn-sm del" onclick="deleteSwitch('${id}')">Delete</button>
+            </div>
+          `;
+          box.appendChild(row);
+        });
+
+        document.getElementById("statTotalSwitches").innerText = total;
+        document.getElementById("swCountLabel").innerText = total;
+      });
+
+      db.ref("Zerox_keys").on("value", snap => {
+        Object.keys(keysCache).forEach(k => delete keysCache[k]);
+        snap.forEach(child => {
+          keysCache[child.key] = child.val() || {};
+        });
+        renderKeysList();
+      });
+    }
+
+    function saveBrandingConfig() {
+      db.ref("Zerox_config").update({
+        app_title: document.getElementById("cfgAppTitle").value.trim(),
+        float_title: document.getElementById("cfgFloatTitle").value.trim(),
+        logo_text: document.getElementById("cfgLogoText").value.trim(),
+        logo_url: document.getElementById("cfgLogoUrl").value.trim(),
+        primary_color: document.getElementById("cfgPrimaryHex").value.trim(),
+        secondary_color: document.getElementById("cfgSecondaryHex").value.trim()
+      }).then(() => showToast("Branding & Theme Updated!"))
+        .catch(e => showToast("Error: " + e.message));
+    }
+
+    function saveVideoAdAndSecondConfig() {
+      const loginOn = document.getElementById("cfgLoginVideoEnabled").value === "true";
+      const homeOn = document.getElementById("cfgHomeVideoEnabled").value === "true";
+      const loginAsset = document.getElementById("cfgLoginVideoAsset").value.trim() || "file:///android_asset/login.mp4";
+      const homeAsset = document.getElementById("cfgHomeVideoAsset").value.trim() || "file:///android_asset/home.mp4";
+      const injOn = document.getElementById("cfgInjectVideoEnabled").value === "true";
+      const injUrl = document.getElementById("cfgInjectVideoUrl").value.trim();
+      const injSec = Math.max(1, parseInt(document.getElementById("cfgInjectDurationSec").value, 10) || 5);
+      const sndOn = document.getElementById("cfgInjectSoundEnabled").value === "true";
+      const sndSec = Math.max(1, parseInt(document.getElementById("cfgSoundDurationSec").value, 10) || 5);
+      const sndUrl = document.getElementById("cfgInjectSoundUrl").value.trim();
+
+      db.ref("Zerox_config").update({
+        login_video_enabled: loginOn,
+        home_video_enabled: homeOn,
+        login_video_asset: loginAsset,
+        home_video_asset: homeAsset,
+        video_enabled: loginOn,
+        inject_video_enabled: injOn,
+        inject_video_url: injUrl,
+        inject_duration_sec: injSec,
+        inject_sound_enabled: sndOn,
+        sound_duration_sec: sndSec,
+        inject_sound_url: sndUrl
+      }).then(() => {
+        refreshLiveStatusBoard();
+        showToast("Video Ad & Second Settings Saved!");
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function saveSubSubscriberConfig() {
+      const payload = {
+        force_subscribe: {
+          telegram: {
+            enabled: document.getElementById("subTgEnabled").value === "true",
+            url: document.getElementById("subTgUrl").value.trim()
+          },
+          instagram: {
+            enabled: document.getElementById("subIgEnabled").value === "true",
+            url: document.getElementById("subIgUrl").value.trim()
+          },
+          youtube: {
+            enabled: document.getElementById("subYtEnabled").value === "true",
+            url: document.getElementById("subYtUrl").value.trim()
+          },
+          tiktok: {
+            enabled: document.getElementById("subTtEnabled").value === "true",
+            url: document.getElementById("subTtUrl").value.trim()
+          }
+        }
+      };
+
+      db.ref("Zerox_config").update(payload).then(() => {
+        refreshLiveStatusBoard();
+        showToast("Sub Subscriber Channels Saved!");
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function saveMessagesConfig() {
+      db.ref("Zerox_config").update({
+        purchase_key_url: document.getElementById("cfgPurchaseKeyUrl").value.trim(),
+        get_key_url: document.getElementById("cfgGetKeyUrl").value.trim(),
+        show_buy_button: document.getElementById("cfgShowBuy").value === "true",
+        show_get_key_button: document.getElementById("cfgShowGet").value === "true",
+        telegram_handle: document.getElementById("cfgTgHandle").value.trim(),
+        telegram_url: document.getElementById("cfgTgUrl").value.trim(),
+        login_btn_text: document.getElementById("cfgLoginBtn").value.trim(),
+        msg_backup: document.getElementById("cfgMsgBackup").value.trim(),
+        msg_apply: document.getElementById("cfgMsgApply").value.trim(),
+        msg_remove: document.getElementById("cfgMsgRemove").value.trim(),
+        msg_restore: document.getElementById("cfgMsgRestore").value.trim(),
+        msg_fail: document.getElementById("cfgMsgFail").value.trim(),
+        msg_login_ok: document.getElementById("cfgMsgLoginOk").value.trim(),
+        streamer_guide: document.getElementById("cfgStreamerGuide").value.trim()
+      }).then(() => showToast("Links, Messages & Guide Saved!"))
+        .catch(e => showToast("Error: " + e.message));
+    }
+
+    function startEditSwitch(id) {
+      const m = switchesCache[id];
+      if (!m) return;
+      document.getElementById("editSwitchId").value = id;
+      document.getElementById("swTitle").value = m.title || "";
+      document.getElementById("swSubtitle").value = m.subtitle || "";
+      document.getElementById("swSourceUrl").value = m.source_url || "";
+      document.getElementById("swLocalPath").value = m.local_path || "";
+      document.getElementById("swTargetPath").value = m.target_path || "";
+      document.getElementById("swDeleteFiles").value = m.delete_files || "";
+      document.getElementById("swBackupPath").value = m.backup_path || ("/sdcard/ZeroxBackup/" + id + ".bak");
+      document.getElementById("swChmod").value = m.chmod || "0755";
+      document.getElementById("swEnabled").value = m.enabled === false ? "false" : "true";
+
+      document.getElementById("swFormHeading").innerText = "Edit Switch (" + (m.title || id) + ")";
+      document.getElementById("btnSaveSwitch").innerText = "UPDATE SWITCH CHANGES";
+      document.getElementById("btnCancelSwitchEdit").style.display = "block";
+      document.getElementById("secSwitches").scrollIntoView({ behavior: "smooth" });
+      showToast("Editing: " + (m.title || id));
+    }
+
+    function cancelSwitchEdit() {
+      document.getElementById("editSwitchId").value = "";
+      document.getElementById("swTitle").value = "";
+      document.getElementById("swSubtitle").value = "";
+      document.getElementById("swSourceUrl").value = "";
+      document.getElementById("swLocalPath").value = "";
+      document.getElementById("swTargetPath").value = "";
+      document.getElementById("swDeleteFiles").value = "";
+      document.getElementById("swBackupPath").value = "/sdcard/ZeroxBackup/mod.bak";
+      document.getElementById("swChmod").value = "0755";
+      document.getElementById("swEnabled").value = "true";
+
+      document.getElementById("swFormHeading").innerText = "Add New Floating Switch (su Root Paste)";
+      document.getElementById("btnSaveSwitch").innerText = "+ ADD SWITCH TO FLOATING MENU";
+      document.getElementById("btnCancelSwitchEdit").style.display = "none";
+    }
+
+    function saveSwitchForm() {
+      const title = document.getElementById("swTitle").value.trim();
+      const targetPath = document.getElementById("swTargetPath").value.trim();
+      if (!title || !targetPath) {
+        showToast("Switch Name & Root Target Path required!");
+        return;
+      }
+
+      const existingId = document.getElementById("editSwitchId").value.trim();
+      const id = existingId || ("mod_" + Date.now());
+      const payload = {
+        enabled: document.getElementById("swEnabled").value === "true",
+        title: title,
+        subtitle: document.getElementById("swSubtitle").value.trim() || targetPath,
+        source_url: document.getElementById("swSourceUrl").value.trim(),
+        local_path: document.getElementById("swLocalPath").value.trim(),
+        target_path: targetPath,
+        delete_files: document.getElementById("swDeleteFiles").value.trim(),
+        backup_path: document.getElementById("swBackupPath").value.trim() || ("/sdcard/ZeroxBackup/" + id + ".bak"),
+        chmod: document.getElementById("swChmod").value.trim() || "0755"
+      };
+
+      const ref = db.ref("Zerox_mods/" + id);
+      const op = existingId ? ref.update(payload) : ref.set(payload);
+
+      op.then(() => {
+        showToast(existingId ? "Switch Updated!" : "Switch Added to Floating Menu!");
+        cancelSwitchEdit();
+      }).catch(e => showToast("Error: " + e.message));
+    }
+
+    function toggleSwitchEnable(id, nextState) {
+      db.ref("Zerox_mods/" + id + "/enabled").set(nextState)
+        .then(() => showToast(nextState ? "Switch Enabled" : "Switch Disabled"));
+    }
+
+    function deleteSwitch(id) {
+      if (document.getElementById("editSwitchId").value === id) {
+        cancelSwitchEdit();
+      }
+      db.ref("Zerox_mods/" + id).remove()
+        .then(() => showToast("Switch Deleted"));
+    }
+
+    function generateRandomKey() {
+      const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+      document.getElementById("keyCodeInput").value = "ROOTVEX-" + rand + "-VIP";
+    }
+
+    function startEditKey(encodedKeyId) {
+      const keyId = decodeURIComponent(encodedKeyId);
+      const k = keysCache[keyId];
+      if (!k) return;
+      document.getElementById("editKeyOriginalId").value = keyId;
+      document.getElementById("keyCodeInput").value = keyId;
+      document.getElementById("keyCodeInput").disabled = true;
+      document.getElementById("btnRandomKey").disabled = true;
+      document.getElementById("keyUserName").value = k.user_name || "VIP_USER";
+      document.getElementById("keyMaxDevices").value = Math.max(1, parseInt(k.max_devices, 10) || 1);
+
+      let expMs = Number(k.expire_at || 0);
+      if (expMs > 0 && expMs < 10000000000) expMs *= 1000;
+      const remHours = expMs > Date.now() ? Math.max(1, Math.round((expMs - Date.now()) / 3600000)) : 24;
+      if (remHours % 24 === 0) {
+        document.getElementById("keyDurationUnit").value = "days";
+        document.getElementById("keyDurationVal").value = remHours / 24;
+      } else {
+        document.getElementById("keyDurationUnit").value = "hours";
+        document.getElementById("keyDurationVal").value = remHours;
+      }
+
+      document.getElementById("keyFormHeading").innerText = "Edit VIP Key (" + keyId + ")";
+      document.getElementById("btnSaveKey").innerText = "UPDATE VIP KEY";
+      document.getElementById("btnCancelKeyEdit").style.display = "block";
+      document.getElementById("secKeys").scrollIntoView({ behavior: "smooth" });
+      showToast("Editing Key: " + keyId);
+    }
+
+    function cancelKeyEdit() {
+      document.getElementById("editKeyOriginalId").value = "";
+      document.getElementById("keyCodeInput").value = "";
+      document.getElementById("keyCodeInput").disabled = false;
+      document.getElementById("btnRandomKey").disabled = false;
+      document.getElementById("keyUserName").value = "";
+      document.getElementById("keyDurationVal").value = "30";
+      document.getElementById("keyDurationUnit").value = "days";
+      document.getElementById("keyMaxDevices").value = "1";
+
+      document.getElementById("keyFormHeading").innerText = "Create / Add VIP Access Key";
+      document.getElementById("btnSaveKey").innerText = "+ CREATE VIP KEY";
+      document.getElementById("btnCancelKeyEdit").style.display = "none";
+    }
+
+    function saveVipKeyForm() {
+      const code = document.getElementById("keyCodeInput").value.trim();
+      const user = document.getElementById("keyUserName").value.trim() || "VIP_USER";
+      const val = parseInt(document.getElementById("keyDurationVal").value, 10) || 30;
+      const unit = document.getElementById("keyDurationUnit").value;
+      const maxDevices = Math.max(1, parseInt(document.getElementById("keyMaxDevices").value, 10) || 1);
+      const editId = document.getElementById("editKeyOriginalId").value.trim();
+
+      if (!code) {
+        showToast("Enter or generate a key first!");
+        return;
+      }
+
+      const ms = unit === "hours" ? val * 3600000 : val * 86400000;
+      const expireAt = Date.now() + ms;
+
+      if (editId) {
+        db.ref("Zerox_keys/" + editId).update({
+          user_name: user,
+          expire_at: expireAt,
+          max_devices: maxDevices
+        }).then(() => {
+          showToast("VIP Key Updated!");
+          cancelKeyEdit();
+        }).catch(e => showToast("Error: " + e.message));
+      } else {
+        db.ref("Zerox_keys/" + code).set({
+          user_name: user,
+          expire_at: expireAt,
+          max_devices: maxDevices,
+          devices: {},
+          device_id: "",
+          created_at: Date.now()
+        }).then(() => {
+          showToast("VIP Key Created!");
+          cancelKeyEdit();
+        }).catch(e => showToast("Error: " + e.message));
+      }
+    }
+
+    function resetKeyDevice(encodedKeyId) {
+      const keyId = decodeURIComponent(encodedKeyId);
+      db.ref("Zerox_keys/" + keyId).update({
+        device_id: "",
+        device_name: "",
+        devices: null
+      }).then(() => showToast("All Device Locks Reset!"));
+    }
+
+    function deleteVipKey(encodedKeyId) {
+      const keyId = decodeURIComponent(encodedKeyId);
+      if (document.getElementById("editKeyOriginalId").value === keyId) {
+        cancelKeyEdit();
+      }
+      if (activeDetailKeyId === keyId) {
+        closeKeyDetailsModal();
+      }
+      db.ref("Zerox_keys/" + keyId).remove()
+        .then(() => showToast("Key Deleted!"));
+    }
+  </script>
+</body>
+</html>
